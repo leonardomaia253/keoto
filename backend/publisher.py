@@ -64,7 +64,7 @@ class Publisher:
     def upload_to_tiktok_manual_fallback(self, video_path, title):
         print(f"AVISO: Postagem automática do TikTok requer Playwright ou API Business.")
         print(f"DEBUG: Vídeo pronto para postagem manual: {video_path}")
-        return "PENDING_AUTO"
+        return False # Indicar que não foi publicado automaticamente ainda
 
 if __name__ == "__main__":
     # Test skeleton logic

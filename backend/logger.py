@@ -6,13 +6,19 @@ load_dotenv()
 
 class AuditLogger:
     def __init__(self):
+        load_dotenv()
         url = os.getenv("VITE_SUPABASE_URL")
         key = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("VITE_SUPABASE_ANON_KEY")
+        
         if not url or not key:
             print("Aviso: Credenciais Supabase ausentes para o logger.")
             self.supabase = None
         else:
-            self.supabase: Client = create_client(url, key)
+            try:
+                self.supabase: Client = create_client(url, key)
+            except Exception as e:
+                print(f"Erro ao inicializar cliente Supabase: {e}")
+                self.supabase = None
 
     def log(self, level, module, message, details=None):
         print(f"[{level}] [{module}] {message}")
