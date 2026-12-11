@@ -7,8 +7,8 @@ load_dotenv()
 class AuditLogger:
     def __init__(self):
         load_dotenv()
-        url = os.getenv("VITE_SUPABASE_URL")
-        key = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("VITE_SUPABASE_ANON_KEY")
+        url = os.getenv("SUPABASE_URL")
+        key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
         
         if not url or not key:
             print("Aviso: Credenciais Supabase ausentes para o logger.")

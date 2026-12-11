@@ -1,345 +1,78 @@
-import React, { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
-import { LayoutDashboard, Video, AlertCircle, CheckCircle2, Clock, LogOut, Settings, Users, Palette, Sparkles } from 'lucide-react';
-import { motion } from 'framer-motion';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { Activity, ArrowDownRight, ArrowUpRight, Bell, Check, ChevronDown, HelpCircle as CircleHelp, Clock3, ExternalLink, Film, Instagram, Layers3, LayoutDashboard, Loader2 as LoaderCircle, LogOut, Menu, MoreHorizontal, Plus, Radio, ShieldCheck, Sparkles, Wand2 as WandSparkles, X, Youtube } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import type { GsapFlipCardItem } from '../components/ui/gsap-card-flip';
 
-interface VideoSource {
-  id: string;
-  title: string;
-  video_url: string;
-  status: 'new' | 'processed' | 'failed' | 'ignored';
-  created_at: string;
+const GsapFlipCard = lazy(() => import('../components/ui/gsap-card-flip'));
+
+type VideoSource = { id: string; title: string; video_url: string; status: 'new' | 'processed' | 'failed' | 'ignored'; created_at: string };
+type Channel = { id: string; channel_id: string; channel_name: string | null; is_active: boolean };
+type TargetAccount = { id: string; platform: string; account_name: string; is_active: boolean };
+type Brand = { channel_name?: string; bio?: string; about_section?: string; logo_url?: string | null; banner_url?: string | null; target_keywords?: string[] };
+type Tab = 'overview' | 'sources' | 'destinations' | 'studio';
+const tabs: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: 'overview', label: 'Visão geral', icon: LayoutDashboard }, { id: 'sources', label: 'Canais fonte', icon: Radio },
+  { id: 'destinations', label: 'Destinos', icon: Layers3 }, { id: 'studio', label: 'Estúdio de marca', icon: WandSparkles },
+];
+const dateLabel = (value?: string) => value ? new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' }).format(new Date(value)) : 'Agora';
+
+export default function Dashboard() {
+  const [videos, setVideos] = useState<VideoSource[]>([]); const [channels, setChannels] = useState<Channel[]>([]); const [targets, setTargets] = useState<TargetAccount[]>([]);
+  const [tab, setTab] = useState<Tab>('overview'); const [mobileNav, setMobileNav] = useState(false); const [loading, setLoading] = useState(true); const [dataError, setDataError] = useState('');
+  const [newChannelId, setNewChannelId] = useState(''); const [newChannelName, setNewChannelName] = useState(''); const [newHandle, setNewHandle] = useState(''); const [platform, setPlatform] = useState('youtube_shorts'); const [saving, setSaving] = useState(false); const [notice, setNotice] = useState('');
+  const [niche, setNiche] = useState(''); const [brand, setBrand] = useState<Brand | null>(null); const [brandError, setBrandError] = useState(''); const [generating, setGenerating] = useState(false);
+  const loadData = async () => {
+    if (!isSupabaseConfigured) { setDataError('Adicione as credenciais do Supabase ao arquivo frontend/.env.local para conectar seus dados.'); setLoading(false); return; }
+    setDataError('');
+    const [v, c, t] = await Promise.all([supabase.from('source_videos').select('*').order('created_at', { ascending: false }), supabase.from('youtube_channels').select('*').order('created_at', { ascending: false }), supabase.from('target_accounts').select('*').order('created_at', { ascending: false })]);
+    const error = v.error || c.error || t.error;
+    if (error) setDataError(`${error.message}. Execute scripts/supabase-deploy.ps1 (PowerShell) ou bash scripts/supabase-deploy.sh e confirme as variáveis de ambiente.`);
+    setVideos(v.data || []); setChannels(c.data || []); setTargets(t.data || []); setLoading(false);
+  };
+  useEffect(() => { void loadData(); if (!isSupabaseConfigured) return; const sub = supabase.channel('clipa-live').on('postgres_changes', { event: '*', schema: 'public' }, () => void loadData()).subscribe(); return () => { void supabase.removeChannel(sub); }; }, []);
+  const processed = videos.filter(v => v.status === 'processed').length;
+  const campaignItems: GsapFlipCardItem[] = useMemo(() => {
+    const live = videos.slice(0, 5).map((v, i) => ({ id: v.id, image: `https://images.unsplash.com/photo-${['1493225457124-a3eb161ffa5f','1516280440614-37939bbacd81','1508700115892-45ecd05ae2ad','1470225620780-dba8ba36b745','1516280440614-37939bbacd81'][i % 5]}?auto=format&fit=crop&w=900&q=85`, alt: v.title, caption: v.title }));
+    if (live.length) return live;
+    return [
+      { id: 'frame-01', image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=900&q=85', alt: 'Show ao vivo sob luzes âmbar', caption: 'Um momento de palco pronto para virar o próximo corte.' },
+      { id: 'frame-02', image: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=900&q=85', alt: 'Artista no palco', caption: 'Encontre a história dentro de cada gravação.' },
+      { id: 'frame-03', image: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&w=900&q=85', alt: 'Palco visto da plateia', caption: 'Da fonte à publicação, tudo começa com uma boa cena.' },
+      { id: 'frame-04', image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=900&q=85', alt: 'Festival noturno', caption: 'Sua próxima ideia já está esperando para ser descoberta.' },
+      { id: 'frame-05', image: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=900&q=85', alt: 'Show com luzes coloridas', caption: 'Crie uma presença consistente em todos os canais.' },
+    ];
+  }, [videos]);
+  const addChannel = async (event: React.FormEvent) => { event.preventDefault(); if (!newChannelId.trim() || !isSupabaseConfigured) return; setSaving(true); const { error } = await supabase.from('youtube_channels').insert({ channel_id: newChannelId.trim(), channel_name: newChannelName.trim() || 'Canal sem nome' }); setSaving(false); if (error) { setNotice(error.message); return; } setNewChannelId(''); setNewChannelName(''); setNotice('Canal fonte conectado.'); void loadData(); };
+  const addTarget = async (event: React.FormEvent) => { event.preventDefault(); if (!newHandle.trim() || !isSupabaseConfigured) return; setSaving(true); const { error } = await supabase.from('target_accounts').insert({ platform, account_name: newHandle.trim() }); setSaving(false); if (error) { setNotice(error.message); return; } setNewHandle(''); setNotice('Destino adicionado.'); void loadData(); };
+  const generateBrand = async (event: React.FormEvent) => { event.preventDefault(); if (!niche.trim()) return; setGenerating(true); setBrandError(''); try { const { data, error } = await supabase.functions.invoke<Brand>('generate-brand', { body: { niche: niche.trim() } }); if (error) { let message = error.message; if (error.context instanceof Response) { const responseBody = await error.context.json().catch(() => null); message = responseBody?.error || responseBody?.message || message; } throw new Error(message); } if (!data) throw new Error('A função não retornou uma identidade.'); setBrand(data); } catch (error) { setBrandError(error instanceof Error ? error.message : 'Não foi possível executar a Edge Function.'); } finally { setGenerating(false); } };
+  const title = tabs.find(item => item.id === tab)?.label || 'Visão geral';
+  return <div className="app-shell min-h-screen text-[#252821]">
+    <AnimatePresence>{mobileNav && <motion.button aria-label="Fechar menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileNav(false)} className="fixed inset-0 z-40 bg-[#141710]/30 backdrop-blur-sm lg:hidden" />}</AnimatePresence>
+    <aside className={`sidebar fixed inset-y-0 left-0 z-50 flex w-[268px] flex-col border-r border-[#e9e8df] bg-[#faf9f5] px-5 py-6 transition-transform lg:translate-x-0 ${mobileNav ? 'translate-x-0' : '-translate-x-full'}`}>
+      <div className="flex items-center justify-between px-2"><a href="#inicio" className="flex items-center gap-3" onClick={e => { e.preventDefault(); setTab('overview'); }}><span className="brand-mark"><Film size={19} strokeWidth={2.2} /></span><span className="text-[19px] font-semibold tracking-[-.06em]">clipa<span className="text-[#9aa092]">.</span></span></a><button className="icon-button lg:hidden" onClick={() => setMobileNav(false)} aria-label="Fechar navegação"><X size={17} /></button></div>
+      <div className="workspace-switch mt-10"><div className="workspace-avatar">S</div><div className="min-w-0 flex-1"><p className="text-[12px] font-semibold">Meu estúdio</p><p className="mt-0.5 text-[10px] text-[#92958a]">Workspace</p></div><ChevronDown size={15} className="text-[#92958a]" /></div>
+      <p className="eyebrow mb-3 mt-10 px-3">Workspace</p><nav className="space-y-1">{tabs.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => { setTab(id); setMobileNav(false); }} className={`nav-item ${tab === id ? 'nav-item-active' : ''}`}><Icon size={17} strokeWidth={1.8} /><span>{label}</span>{id === 'overview' && videos.length > 0 && <span className="nav-count">{videos.length}</span>}</button>)}</nav>
+      <div className="sidebar-divider my-7" /><p className="eyebrow mb-3 px-3">Seu fluxo</p><button className="nav-item" onClick={() => setTab('sources')}><Clock3 size={17} strokeWidth={1.8} /><span>Fila de produção</span><span className="nav-count">{videos.filter(v => v.status === 'new').length}</span></button><button className="nav-item" onClick={() => setTab('destinations')}><Activity size={17} strokeWidth={1.8} /><span>Distribuição</span></button>
+      <div className="mt-auto rounded-[14px] border border-[#e9e8df] bg-[#f3f2eb] p-4"><div className="flex items-center gap-2 text-[11px] font-semibold"><span className={`status-dot ${isSupabaseConfigured ? 'status-dot-live' : ''}`} />{isSupabaseConfigured ? 'Workspace conectado' : 'Modo de configuração'}</div><p className="mt-2 text-[10px] leading-[1.6] text-[#81857b]">{isSupabaseConfigured ? 'Seus canais estão sincronizados.' : 'Configure o Supabase para carregar seus canais.'}</p></div>
+      <div className="mt-4 flex items-center gap-2 px-1"><div className="profile-avatar">EU</div><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold">Meu workspace</p><p className="text-[10px] text-[#92958a]">Usuário</p></div><button className="icon-button" onClick={() => void supabase.auth.signOut()} aria-label="Sair"><LogOut size={15} /></button></div>
+    </aside>
+    <main className="min-h-screen lg:pl-[268px]"><header className="topbar"><div className="flex items-center gap-3"><button className="icon-button lg:hidden" onClick={() => setMobileNav(true)} aria-label="Abrir menu"><Menu size={18} /></button><span className="topbar-section">Workspace</span><span className="text-[#cacbc2]">/</span><span className="topbar-current">{title}</span></div><div className="flex items-center gap-2"><span className="hidden text-[11px] text-[#9b9d94] sm:block">{new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span><button className="icon-button ml-2" aria-label="Ajuda"><CircleHelp size={16} /></button><button className="icon-button relative" aria-label="Notificações"><Bell size={16} /><span className="notification-dot" /></button><div className="topbar-divider" /><div className="profile-avatar profile-avatar-small">EU</div></div></header>
+    <div className="mx-auto max-w-[1440px] px-5 pb-14 pt-8 sm:px-8 lg:px-12 lg:pt-11">
+      <AnimatePresence>{notice && <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="toast"><Check size={15} />{notice}<button onClick={() => setNotice('')}><X size={14} /></button></motion.div>}</AnimatePresence>
+      {dataError && <div className="notice-banner"><ShieldCheck size={17} /><span>{dataError}</span><button onClick={() => void loadData()}>Tentar de novo</button></div>}
+      {tab === 'overview' && <><section className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><p className="eyebrow mb-2">{new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()).toUpperCase()}</p><h1 className="page-title">Seu conteúdo, <span>em movimento.</span></h1><p className="page-subtitle">Acompanhe suas fontes e transforme boas ideias em novos formatos.</p></div><button onClick={() => setTab('sources')} className="primary-button"><Plus size={16} />Adicionar canal</button></section>
+        <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><MetricCard label="Vídeos monitorados" value={loading ? '—' : String(videos.length).padStart(2, '0')} delta="Vídeos no workspace" icon={Radio} tone="sage" /><MetricCard label="Prontos para editar" value={loading ? '—' : String(processed).padStart(2, '0')} delta="Cortes processados" icon={Check} tone="mint" /><MetricCard label="Canais fonte" value={loading ? '—' : String(channels.length).padStart(2, '0')} delta="Canais cadastrados" icon={Activity} tone="sand" /><MetricCard label="Destinos" value={loading ? '—' : String(targets.length).padStart(2, '0')} delta="Perfis cadastrados" icon={Layers3} tone="lavender" /></section>
+        <section className="mb-6 overflow-hidden rounded-[18px] border border-[#e9e8df] bg-[#f5f4ee]"><div className="flex items-center justify-between px-5 pt-5 sm:px-7"><div><p className="eyebrow">INSPIRAÇÃO EM MOVIMENTO</p><h2 className="mt-1 text-[17px] font-semibold tracking-[-.035em]">Sua próxima grande cena</h2></div><span className="section-chip"><span className="status-dot" /> GALERIA EDITORIAL</span></div><div className="campaign-gallery"><Suspense fallback={<div className="flex h-full items-center justify-center text-[11px] text-[#92958a]">Carregando galeria…</div>}><GsapFlipCard items={campaignItems} title="Histórias em movimento" meta="SEU PRÓXIMO PROJETO · MEU ESTÚDIO" description="Selecione um frame para explorar a narrativa por trás de cada publicação." backgroundColor="transparent" textColor="#34382f" mutedColor="#92958a" rounded={16} thumbWidth={78} thumbHeight={96} thumbGap={10} heroWidth={350} heroHeight={400} stackRotation={2} /></Suspense></div></section>
+        <section className="grid gap-5 xl:grid-cols-[1.5fr_1fr]"><div className="surface-panel"><div className="panel-heading"><div><p className="eyebrow">ACOMPANHAMENTO</p><h2 className="panel-title">Vídeos recentes</h2></div><button className="text-link" onClick={() => setTab('sources')}>Ver monitoramento <ArrowUpRight size={14} /></button></div>{loading ? <EmptyState icon={LoaderCircle} title="Carregando seu workspace" detail="Buscando vídeos e canais conectados." /> : videos.length === 0 ? <EmptyState icon={Film} title="Seu próximo corte começa aqui" detail="Adicione um canal do YouTube para acompanhar os vídeos mais recentes." action="Adicionar fonte" onAction={() => setTab('sources')} /> : <div>{videos.slice(0, 5).map((video, i) => <VideoRow key={video.id} video={video} index={i} />)}</div>}</div>
+          <div className="surface-panel"><div className="panel-heading"><div><p className="eyebrow">DISTRIBUIÇÃO</p><h2 className="panel-title">Destinos conectados</h2></div><button className="icon-button" onClick={() => setTab('destinations')} aria-label="Abrir destinos"><MoreHorizontal size={17} /></button></div>{targets.length === 0 ? <EmptyState icon={Layers3} title="Amplie seu alcance" detail="Conecte as plataformas onde seu conteúdo ganha vida." action="Adicionar destino" onAction={() => setTab('destinations')} /> : <div>{targets.slice(0, 5).map(target => <TargetRow key={target.id} target={target} />)}</div>}<button onClick={() => setTab('destinations')} className="secondary-button mt-4 w-full"><Plus size={15} /> Conectar plataforma</button></div></section></>}
+      {tab === 'sources' && <><PageIntro eyebrow="ORIGEM DO CONTEÚDO" title="Canais fonte" detail="Monitore criadores e encontre novas histórias para o seu fluxo." /><section className="surface-panel mb-5"><div className="panel-heading"><div><p className="eyebrow">NOVA CONEXÃO</p><h2 className="panel-title">Adicionar canal do YouTube</h2></div><span className="section-chip"><Youtube size={13} /> YOUTUBE</span></div><form onSubmit={addChannel} className="form-grid"><label className="form-field"><span>Nome para identificar</span><input value={newChannelName} onChange={e => setNewChannelName(e.target.value)} placeholder="Ex.: Canal de entrevistas" /></label><label className="form-field"><span>ID do canal</span><input value={newChannelId} onChange={e => setNewChannelId(e.target.value)} placeholder="UC…" required /></label><button className="primary-button self-end" disabled={saving || !isSupabaseConfigured}>{saving ? <LoaderCircle size={15} className="animate-spin" /> : <Plus size={16} />} Conectar</button></form></section><section className="surface-panel"><div className="panel-heading"><div><p className="eyebrow">FONTES CONECTADAS</p><h2 className="panel-title">Seus canais <span className="count-pill">{channels.length}</span></h2></div><button className="icon-button" onClick={() => void loadData()} aria-label="Atualizar canais"><Activity size={16} /></button></div>{channels.length === 0 ? <EmptyState icon={Radio} title="Nenhum canal por aqui ainda" detail="Conecte uma fonte para começar a monitorar novos vídeos." /> : channels.map(c => <div className="source-row" key={c.id}><div className="platform-icon platform-youtube"><Youtube size={17} /></div><div className="min-w-0 flex-1"><p className="truncate text-[12px] font-semibold">{c.channel_name || 'Canal sem nome'}</p><p className="mt-1 truncate font-mono text-[10px] text-[#95978e]">{c.channel_id}</p></div><span className={`source-status ${c.is_active ? '' : 'source-status-off'}`}><span className="status-dot" />{c.is_active ? 'Monitorando' : 'Pausado'}</span><a className="icon-button" href={`https://youtube.com/channel/${encodeURIComponent(c.channel_id)}`} target="_blank" rel="noreferrer" aria-label="Abrir canal"><ExternalLink size={15} /></a></div>)}</section></>}
+      {tab === 'destinations' && <><PageIntro eyebrow="ORGANIZAÇÃO MULTICANAL" title="Destinos" detail="Organize os perfis para os quais você prepara conteúdo." /><section className="surface-panel mb-5"><div className="panel-heading"><div><p className="eyebrow">NOVO DESTINO</p><h2 className="panel-title">Cadastrar perfil</h2></div><span className="section-chip"><Layers3 size={13} /> IDENTIFICADOR</span></div><form onSubmit={addTarget} className="form-grid"><label className="form-field"><span>Plataforma</span><select value={platform} onChange={e => setPlatform(e.target.value)}><option value="youtube_shorts">YouTube Shorts</option><option value="instagram">Instagram Reels</option><option value="tiktok">TikTok</option><option value="kwai">Kwai</option></select></label><label className="form-field"><span>Conta ou identificador</span><input value={newHandle} onChange={e => setNewHandle(e.target.value)} placeholder="@seu_perfil" required /></label><button className="primary-button self-end" disabled={saving || !isSupabaseConfigured}>{saving ? <LoaderCircle size={15} className="animate-spin" /> : <Plus size={16} />} Adicionar</button></form><p className="mt-3 text-[10px] text-[#92958a]">O perfil fica registrado no workspace. Autenticação e postagem automática ainda precisam de OAuth oficial por plataforma.</p></section><section className="surface-panel"><div className="panel-heading"><div><p className="eyebrow">SEUS PERFIS</p><h2 className="panel-title">Destinos cadastrados <span className="count-pill">{targets.length}</span></h2></div></div>{targets.length === 0 ? <EmptyState icon={Layers3} title="Adicione perfis ao workspace" detail="Cadastre canais sociais para organizar a distribuição do seu conteúdo." /> : targets.map(t => <TargetRow key={t.id} target={t} />)}</section></>}
+      {tab === 'studio' && <><PageIntro eyebrow="IDENTIDADE CRIATIVA" title="Estúdio de marca" detail="Crie uma base verbal para um novo canal e mantenha sua presença consistente." /><div className="grid items-start gap-5 xl:grid-cols-[.95fr_1.05fr]"><section className="surface-panel"><div className="panel-heading"><div><p className="eyebrow">GERADOR DE IDENTIDADE</p><h2 className="panel-title">Comece por um tema</h2></div><div className="studio-icon"><Sparkles size={17} /></div></div><form onSubmit={generateBrand}><label className="form-field"><span>Nicho ou assunto do canal</span><textarea value={niche} onChange={e => setNiche(e.target.value)} placeholder="Ex.: histórias de arquitetura, ciência para curiosos…" rows={4} /></label><button disabled={generating || !niche.trim()} className="primary-button mt-4 w-full justify-center">{generating ? <LoaderCircle size={16} className="animate-spin" /> : <WandSparkles size={16} />}{generating ? 'Criando identidade…' : 'Criar identidade'}</button></form>{brandError && <p className="mt-3 rounded-lg bg-[#f9ece8] p-3 text-[11px] text-[#a65342]">{brandError}. Confirme a API e a variável GEMINI_API_KEY no backend.</p>}<div className="studio-note"><Sparkles size={14} /><span>Gere uma voz de marca, bio e direção inicial com inteligência artificial.</span></div></section><section className="surface-panel brand-preview">{brand ? <><div className="panel-heading"><div><p className="eyebrow">SUA NOVA IDENTIDADE</p><h2 className="panel-title">{brand.channel_name || 'Identidade de marca'}</h2></div><span className="section-chip"><Check size={13} /> GERADA</span></div>{brand.banner_url && <img src={brand.banner_url} className="brand-banner" alt="Banner sugerido para a identidade" />}{brand.logo_url && <img src={brand.logo_url} className="brand-logo" alt="Logo sugerido para a identidade" />}<div className="brand-copy"><p className="eyebrow">BIO</p><p>{brand.bio || 'Sem bio gerada.'}</p></div>{brand.about_section && <div className="brand-copy"><p className="eyebrow">SOBRE</p><p>{brand.about_section}</p></div>}{brand.target_keywords && <div className="flex flex-wrap gap-2">{brand.target_keywords.map(tag => <span key={tag} className="keyword-chip">{tag}</span>)}</div>}</> : <EmptyState icon={WandSparkles} title="Sua próxima identidade começa aqui" detail="Escolha um tema e gere nome, bio e direção para o novo canal." />}</section></div></>}
+    </div></main></div>;
 }
-
-interface Channel {
-  id: string;
-  channel_id: string;
-  channel_name: string;
-  is_active: boolean;
-}
-
-interface TargetAccount {
-  id: string;
-  platform: 'tiktok' | 'youtube_shorts';
-  account_handle: string;
-  is_active: boolean;
-}
-
-const Dashboard = () => {
-  const [videos, setVideos] = useState<VideoSource[]>([]);
-  const [channels, setChannels] = useState<Channel[]>([]);
-  const [targetAccounts, setTargetAccounts] = useState<TargetAccount[]>([]);
-  const [newChannelId, setNewChannelId] = useState('');
-  const [newTargetHandle, setNewTargetHandle] = useState('');
-  const [newPlatform, setNewPlatform] = useState<'tiktok' | 'youtube_shorts'>('tiktok');
-  const [activeTab, setActiveTab] = useState<'videos' | 'sources' | 'targets' | 'branding'>('videos');
-  const [niche, setNiche] = useState('');
-  const [brandResult, setBrandResult] = useState<any>(null);
-  const [isBranding, setIsBranding] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  const handleGenerateBrand = async () => {
-    if (!niche) return;
-    setIsBranding(true);
-    try {
-      // @ts-ignore
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-      const response = await fetch(`${apiUrl}/generate-brand`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ niche }),
-      });
-      
-      if (!response.ok) throw new Error('Falha na geração');
-      
-      const data = await response.json();
-      setBrandResult(data);
-    } catch (error) {
-      console.error("Error generating brand:", error);
-      // Fallback for demo if API fails
-      setBrandResult({
-        channel_name: `${niche} Pro`,
-        bio: `Explorando o mundo de ${niche} 🚀 | Dicas diárias!`,
-        about_section: `Bem-vindo ao canal definitivo sobre ${niche}...`,
-        logo_url: "https://via.placeholder.com/150",
-        banner_url: "https://via.placeholder.com/800x200"
-      });
-    } finally {
-      setIsBranding(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchVideos();
-    fetchChannels();
-    fetchTargets();
-    
-    const channelSub = supabase.channel('source_videos_changes').on('postgres_changes', { event: '*', schema: 'public', table: 'source_videos' }, fetchVideos).subscribe();
-    const channelMonitorSub = supabase.channel('youtube_channels_changes').on('postgres_changes', { event: '*', schema: 'public', table: 'youtube_channels' }, fetchChannels).subscribe();
-    const targetsSub = supabase.channel('target_accounts_changes').on('postgres_changes', { event: '*', schema: 'public', table: 'target_accounts' }, fetchTargets).subscribe();
-
-    return () => {
-      supabase.removeChannel(channelSub);
-      supabase.removeChannel(channelMonitorSub);
-      supabase.removeChannel(targetsSub);
-    };
-  }, []);
-
-  const fetchVideos = async () => {
-    const { data } = await supabase.from('source_videos').select('*').order('created_at', { ascending: false });
-    setVideos(data || []);
-    setLoading(false);
-  };
-
-  const fetchChannels = async () => {
-    const { data } = await supabase.from('youtube_channels').select('*');
-    setChannels(data || []);
-  };
-
-  const fetchTargets = async () => {
-    const { data } = await supabase.from('target_accounts').select('*');
-    setTargetAccounts(data || []);
-  };
-
-  const addChannel = async () => {
-    if (!newChannelId) return;
-    await supabase.from('youtube_channels').insert([{ channel_id: newChannelId, channel_name: 'Novo Canal' }]);
-    setNewChannelId('');
-    fetchChannels();
-  };
-
-  const addTargetAccount = async () => {
-    if (!newTargetHandle) return;
-    await supabase.from('target_accounts').insert([{ platform: newPlatform, account_handle: newTargetHandle }]);
-    setNewTargetHandle('');
-    fetchTargets();
-  };
-
-  const handleLogout = () => supabase.auth.signOut();
-
-  return (
-    <div className="min-h-screen flex bg-[#070709] text-white font-sans selection:bg-red-500/30">
-      {/* Premium Vertical Sidebar */}
-      <aside className="w-20 lg:w-64 border-r border-white/5 flex flex-col items-center lg:items-stretch p-6 space-y-8 bg-[#0a0a0c]/80 backdrop-blur-xl sticky top-0 h-screen">
-        <div className="flex items-center gap-3 px-2">
-          <div className="w-10 h-10 bg-red-600 rounded-xl flex items-center justify-center shadow-lg shadow-red-600/20">
-            <Video size={24} className="text-white" />
-          </div>
-          <span className="hidden lg:block font-black tracking-tighter text-xl">YTAUTO</span>
-        </div>
-
-        <nav className="flex-1 space-y-2">
-          <SidebarLink icon={<LayoutDashboard size={20} />} label="Overview" active={activeTab === 'videos'} onClick={() => setActiveTab('videos')} />
-          <SidebarLink icon={<Settings size={20} />} label="Fontes" active={activeTab === 'sources'} onClick={() => setActiveTab('sources')} />
-          <SidebarLink icon={<Users size={20} />} label="Contas" active={activeTab === 'targets'} onClick={() => setActiveTab('targets')} />
-          <SidebarLink icon={<Palette size={20} />} label="Branding" active={activeTab === 'branding'} onClick={() => setActiveTab('branding')} />
-        </nav>
-
-        <button 
-          onClick={handleLogout}
-          className="w-full p-4 rounded-xl glass border-white/5 flex items-center gap-3 hover:bg-red-500/10 hover:border-red-500/20 transition-all group"
-        >
-          <LogOut size={20} className="text-slate-500 group-hover:text-red-500" />
-          <span className="hidden lg:block text-xs font-bold uppercase tracking-widest text-slate-500 group-hover:text-red-500">Sair</span>
-        </button>
-      </aside>
-
-      <main className="flex-1 p-8 lg:p-12 overflow-y-auto">
-        <header className="mb-12">
-          <h2 className="text-sm font-bold text-red-500 uppercase tracking-[0.4em] mb-4">Administração do Sistema</h2>
-          <h1 className="text-5xl font-black tracking-tighter">
-            {activeTab === 'videos' ? 'Dashboard de Fluxo' : activeTab === 'sources' ? 'Monitoramento' : activeTab === 'branding' ? 'Brand Factory' : 'Postagem Automática'}
-          </h1>
-        </header>
-
-        {activeTab === 'videos' && (
-          <div className="space-y-12">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <StatCard title="Vídeos Coletados" value={videos.length} color="text-red-500" />
-              <StatCard title="Clips Prontos" value={videos.filter(v => v.status === 'processed').length} color="text-green-400" />
-              <StatCard title="Taxa Viral" value="84%" color="text-yellow-400" />
-            </div>
-
-            <section>
-              <div className="flex justify-between items-end mb-8">
-                <h3 className="text-2xl font-bold tracking-tight">Recentes</h3>
-                <span className="text-xs text-slate-500 font-bold uppercase tracking-widest">Atualizado agora</span>
-              </div>
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                {(videos as any[]).map((video, idx) => (
-                  <ClipCard key={video.id} video={video} index={idx} />
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
-
-        {activeTab === 'sources' && (
-          <div className="space-y-12 animate-fade-in">
-            <div className="glass p-8 border-white/5 space-y-6">
-              <h3 className="text-xl font-bold italic tracking-tight">Mapear Novo Canal</h3>
-              <div className="flex gap-4">
-                <input 
-                  type="text" 
-                  placeholder="ID do Canal (ex: UC...)" 
-                  value={newChannelId}
-                  onChange={(e) => setNewChannelId(e.target.value)}
-                  className="flex-1 bg-white/5 border border-white/5 px-6 py-4 rounded-xl outline-none focus:border-red-500 font-light"
-                />
-                <button onClick={addChannel} className="bg-red-600 px-10 py-4 rounded-xl font-black uppercase tracking-widest hover:bg-red-700 transition-all">Mapear</button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {channels.map(channel => (
-                <div key={channel.id} className="glass p-6 flex justify-between items-center group hover:border-red-500/30 transition-all">
-                  <div>
-                    <p className="font-bold text-lg">{channel.channel_name}</p>
-                    <p className="text-xs text-slate-500 font-mono">{channel.channel_id}</p>
-                  </div>
-                  <div className={`px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${channel.is_active ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>
-                    {channel.is_active ? 'Online' : 'Offline'}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'targets' && (
-          <div className="space-y-12 animate-fade-in">
-            <div className="glass p-8 border-white/5 space-y-6">
-              <h3 className="text-xl font-bold italic tracking-tight">Configurar Conta de Destino</h3>
-              <div className="flex gap-4">
-                <select value={newPlatform} onChange={(e) => setNewPlatform(e.target.value as any)} className="bg-white/5 border border-white/5 px-4 py-4 rounded-xl outline-none">
-                  <option value="tiktok">TikTok</option>
-                  <option value="youtube_shorts">Shorts</option>
-                </select>
-                <input 
-                  type="text" 
-                  placeholder="@handle" 
-                  value={newTargetHandle}
-                  onChange={(e) => setNewTargetHandle(e.target.value)}
-                  className="flex-1 bg-white/5 border border-white/5 px-6 py-4 rounded-xl outline-none focus:border-red-500 font-light"
-                />
-                <button onClick={addTargetAccount} className="bg-red-600 px-10 py-4 rounded-xl font-black uppercase tracking-widest">Vincular</button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {targetAccounts.map(account => (
-                <div key={account.id} className="glass p-8 text-center space-y-4 hover:scale-[1.02] transition-transform">
-                  <div className={`w-16 h-16 mx-auto rounded-2xl flex items-center justify-center ${account.platform === 'tiktok' ? 'bg-white/10' : 'bg-red-600/10'}`}>
-                    <Video className={account.platform === 'tiktok' ? 'text-white' : 'text-red-500'} />
-                  </div>
-                  <h4 className="font-black tracking-tight text-xl">{account.account_handle}</h4>
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">{account.platform}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {activeTab === 'branding' && (
-          <div className="space-y-12 animate-fade-in">
-            <div className="glass p-8 border-white/5 space-y-6">
-              <h3 className="text-xl font-bold italic tracking-tight">Iniciar Nova Marca</h3>
-              <div className="flex gap-4">
-                <input 
-                  type="text" 
-                  value={niche}
-                  onChange={(e) => setNiche(e.target.value)}
-                  placeholder="Ex: Curiosidades Bíblicas, Motivação Financeira..." 
-                  className="flex-1 bg-white/5 border border-white/5 px-6 py-4 rounded-xl outline-none focus:border-red-500 font-light"
-                />
-                <button 
-                  onClick={handleGenerateBrand}
-                  disabled={isBranding}
-                  className="bg-red-600 px-10 py-4 rounded-xl font-black uppercase tracking-widest hover:bg-red-700 transition-all disabled:opacity-50"
-                >
-                  {isBranding ? 'Gerando...' : 'Gerar Pack'}
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <div className="glass p-8 border-white/5 space-y-4">
-                <h4 className="font-bold text-slate-500 uppercase tracking-widest text-xs">Identidade Textual</h4>
-                <div className="space-y-4">
-                  <div className="bg-white/5 p-4 rounded-xl border border-white/5">
-                    <p className="text-xs text-slate-500 font-bold mb-1">Sugestão de Nome</p>
-                    <p className="text-lg font-bold">{brandResult?.channel_name || '---'}</p>
-                  </div>
-                  <div className="bg-white/5 p-4 rounded-xl border border-white/5">
-                    <p className="text-xs text-slate-500 font-bold mb-1">Bio Magnética</p>
-                    <p className="text-sm text-slate-300">{brandResult?.bio || '---'}</p>
-                  </div>
-                </div>
-              </div>
-              <div className="glass p-8 border-white/5 space-y-4 flex flex-col items-center justify-center min-h-[300px]">
-                {brandResult?.logo_url ? (
-                  <div className="space-y-6 w-full flex flex-col items-center">
-                    <img src={brandResult.logo_url} alt="Logo Preview" className="w-32 h-32 rounded-full border-4 border-red-500/20" />
-                    <img src={brandResult.banner_url} alt="Banner Preview" className="w-full h-24 object-cover rounded-xl border border-white/10" />
-                  </div>
-                ) : (
-                  <>
-                    <Palette size={48} className="text-slate-700 mb-4" />
-                    <p className="text-slate-500 italic text-sm text-center">Os assets visuais aparecerão aqui após a geração.</p>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
-  );
-};
-
-const SidebarLink = ({ icon, label, active, onClick }: any) => (
-  <button 
-    onClick={onClick}
-    className={`w-full p-4 rounded-xl flex items-center justify-center lg:justify-start gap-4 transition-all ${active ? 'bg-red-600 text-white shadow-lg shadow-red-600/20' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}
-  >
-    {icon}
-    <span className={`hidden lg:block font-bold tracking-tight ${active ? 'opacity-100' : 'opacity-60'}`}>{label}</span>
-  </button>
-);
-
-const StatCard = ({ title, value, color }: any) => (
-  <div className="glass p-8 border-white/5 relative overflow-hidden group">
-    <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-red-500/10 transition-all" />
-    <p className="text-xs font-black text-slate-500 uppercase tracking-[0.3em] mb-4">{title}</p>
-    <p className={`text-5xl font-black tracking-tighter ${color}`}>{value}</p>
-  </div>
-);
-
-const ClipCard = ({ video, index }: { video: VideoSource, index: number }) => (
-  <motion.div 
-    initial={{ opacity: 0, x: -20 }}
-    animate={{ opacity: 1, x: 0 }}
-    transition={{ delay: index * 0.1 }}
-    className="glass p-6 border-white/5 flex gap-6 hover:bg-white/5 transition-all group"
-  >
-    <div className="w-40 aspect-[9/16] bg-white/5 rounded-xl overflow-hidden relative border border-white/10 shrink-0">
-      <div className="absolute inset-0 bg-gradient-to-t from-[#070709] to-transparent opacity-60" />
-      <div className="absolute bottom-4 left-4">
-        <div className={`w-2 h-2 rounded-full ${video.status === 'processed' ? 'bg-green-500' : 'bg-blue-500'} animate-pulse`} />
-      </div>
-    </div>
-    <div className="flex-1 flex flex-col justify-between py-2">
-      <div>
-        <h4 className="text-xl font-bold tracking-tight line-clamp-2 mb-2 group-hover:text-red-500 transition-colors uppercase">{video.title}</h4>
-        <p className="text-[10px] font-black text-slate-500 tracking-widest uppercase mb-4">{new Date(video.created_at).toLocaleDateString()}</p>
-      </div>
-      <div className="flex gap-3">
-        <a href={video.video_url} target="_blank" className="text-[10px] font-black uppercase tracking-widest bg-white/5 px-4 py-3 rounded-lg hover:bg-white/10 transition-all">YouTube</a>
-        <button className="flex-1 text-[10px] font-black uppercase tracking-widest bg-red-600 px-4 py-3 rounded-lg hover:bg-red-700 transition-all shadow-lg shadow-red-600/10">Ver Clips</button>
-      </div>
-    </div>
-  </motion.div>
-);
-
-export default Dashboard;
+function MetricCard({ label, value, delta, icon: Icon, tone }: { label: string; value: string; delta: string; icon: typeof Radio; tone: string }) { return <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="metric-card"><div className="flex items-start justify-between"><span className="metric-label">{label}</span><span className={`metric-icon metric-${tone}`}><Icon size={15} /></span></div><div className="mt-6 flex items-end justify-between"><span className="metric-value">{value}</span><span className="metric-delta"><ArrowDownRight size={12} />{delta}</span></div></motion.div>; }
+function PageIntro({ eyebrow, title, detail }: { eyebrow: string; title: string; detail: string }) { return <section className="mb-7"><p className="eyebrow mb-2">{eyebrow}</p><h1 className="page-title">{title}</h1><p className="page-subtitle">{detail}</p></section>; }
+function EmptyState({ icon: Icon, title, detail, action, onAction }: { icon: typeof Radio; title: string; detail: string; action?: string; onAction?: () => void }) { return <div className="empty-state"><span className="empty-icon"><Icon size={19} /></span><p className="mt-4 text-[12px] font-semibold">{title}</p><p className="mt-1 max-w-[280px] text-center text-[10px] leading-[1.7] text-[#96988e]">{detail}</p>{action && <button className="text-link mt-4" onClick={onAction}>{action}<ArrowUpRight size={13} /></button>}</div>; }
+function VideoRow({ video, index }: { video: VideoSource; index: number }) { return <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * .04 }} className="video-row"><span className="video-thumb"><Film size={16} /></span><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold">{video.title}</p><p className="mt-1 text-[10px] text-[#999b91]">Adicionado em {dateLabel(video.created_at)}</p></div><span className={`video-status video-status-${video.status}`}>{video.status === 'processed' ? 'Processado' : video.status === 'failed' ? 'Falhou' : video.status === 'ignored' ? 'Ignorado' : 'Na fila'}</span><a className="icon-button hidden sm:flex" href={video.video_url} target="_blank" rel="noreferrer" aria-label="Abrir vídeo"><ExternalLink size={14} /></a></motion.div>; }
+function TargetRow({ target }: { target: TargetAccount }) { const icons: Record<string, typeof Radio> = { youtube_shorts: Youtube, instagram: Instagram, tiktok: Activity, kwai: Layers3 }; const Icon = icons[target.platform] || Layers3; const names: Record<string, string> = { youtube_shorts: 'YouTube Shorts', instagram: 'Instagram Reels', tiktok: 'TikTok', kwai: 'Kwai' }; return <div className="target-row"><span className={`platform-icon platform-${target.platform}`}><Icon size={16} /></span><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold">{target.account_name}</p><p className="mt-1 text-[10px] text-[#999b91]">{names[target.platform] || target.platform}</p></div><span className="destination-state">Destino cadastrado</span></div>; }

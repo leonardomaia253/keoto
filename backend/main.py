@@ -1,12 +1,12 @@
 import os
 import time
+from dotenv import load_dotenv
 from youtube_monitor import YouTubeMonitor
-from brand_factory import BrandFactory
 
 load_dotenv()
 
 def main():
-    print("=== YouTube Automation Started ===")
+    print("=== Clipa worker started ===")
     
     monitor = YouTubeMonitor()
 

@@ -1,0 +1,10 @@
+.hxs-gsap-flip-card { position: relative; width: 100%; overflow: hidden; }
+.hxs-gsap-flip-card button { appearance: none; color: inherit; font: inherit; }
+.hxs-gsap-flip-card img { user-select: none; -webkit-user-drag: none; }
+.hxs-gsap-flip-card button:focus-visible { z-index: 70; outline: 2px solid #7e896a; outline-offset: 3px; }
+.hxs-gsap-flip-card [aria-current="true"] { pointer-events: none; }
+.hxs-gsap-flip-card .relative.w-full.min-h-svh { min-height: inherit; }
+.hxs-gsap-flip-card .absolute.top-1\/2 { max-width: min(22.22vw, 290px); }
+.hxs-gsap-flip-card [class*="z-60"] { z-index: 60; }
+@media (max-width: 767px) { .hxs-gsap-flip-card .absolute.top-1\/2 { max-width: 40vw; } }
+@media (prefers-reduced-motion: reduce) { .hxs-gsap-flip-card *, .hxs-gsap-flip-card *::before, .hxs-gsap-flip-card *::after { scroll-behavior: auto !important; } }

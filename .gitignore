@@ -5,6 +5,12 @@ build/
 .npm
 .eslintcache
 
+# Supabase local state and temporary project links
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+supabase/functions/.env
+
 # Python
 __pycache__/
 *.pyc
@@ -17,7 +23,10 @@ venv/
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Environment variables
+# Environment variables (keep safe templates in git)
+**/.env
+**/.env.*
+!**/.env.example
 .env
 .env.local
 .env.development.local

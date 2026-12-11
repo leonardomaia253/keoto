@@ -24,45 +24,45 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#070709] flex items-center justify-center p-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[#f8f7f2] flex items-center justify-center p-6 relative overflow-hidden">
       {/* Background Decorative Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-red-600/10 blur-[120px] rounded-full animate-pulse" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-red-600/10 blur-[120px] rounded-full animate-pulse delay-700" />
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[#dfe4d4] blur-[120px] rounded-full" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[#e9ded0] blur-[120px] rounded-full" />
       
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md glass p-10 border-white/5 relative z-10"
+        className="w-full max-w-md rounded-[18px] bg-[#fffefa] p-10 border border-[#e9e8df] relative z-10"
       >
         <div className="text-center mb-10">
-          <div className="inline-flex p-4 rounded-2xl bg-red-600/10 border border-red-500/20 mb-6">
-            <Shield className="text-red-500" size={40} />
+          <div className="inline-flex p-4 rounded-2xl bg-[#e9ebdf] border border-[#dce0d1] mb-6">
+            <Shield className="text-[#59654c]" size={40} />
           </div>
-          <h1 className="text-3xl font-black tracking-tighter text-white mb-2">ACESSO RESTRITO</h1>
-          <p className="text-slate-400 font-medium tracking-wide text-xs uppercase">Terminal de Comando YouTube Automator</p>
+          <h1 className="text-3xl font-semibold tracking-tighter text-[#34382f] mb-2">Bem-vindo ao Clipa</h1>
+          <p className="text-[#85877e] font-medium tracking-wide text-xs">Entre no seu estúdio de conteúdo.</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div className="space-y-4">
             <div className="relative">
-              <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500" size={18} />
+              <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-[#999b91]" size={18} />
               <input 
                 type="email" 
                 placeholder="E-mail Corporativo"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-white/5 border border-white/5 px-12 py-4 rounded-xl outline-none focus:border-red-500/50 transition-all font-light text-white"
+                className="w-full bg-white border border-[#e9e8df] px-12 py-4 rounded-xl outline-none focus:border-[#aeb69f] transition-all font-light text-[#34382f]"
                 required
               />
             </div>
             <div className="relative">
-              <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500" size={18} />
+              <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-[#999b91]" size={18} />
               <input 
                 type="password" 
                 placeholder="Senha de Acesso"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-white/5 border border-white/5 px-12 py-4 rounded-xl outline-none focus:border-red-500/50 transition-all font-light text-white"
+                className="w-full bg-white border border-[#e9e8df] px-12 py-4 rounded-xl outline-none focus:border-[#aeb69f] transition-all font-light text-[#34382f]"
                 required
               />
             </div>
@@ -81,7 +81,7 @@ const Login = () => {
           <button 
             type="submit"
             disabled={loading}
-            className="w-full bg-red-600 py-4 rounded-xl font-black text-white hover:bg-red-700 transition-all shadow-[0_0_30px_rgba(255,0,0,0.2)] flex items-center justify-center gap-3 group uppercase tracking-[0.2em]"
+            className="w-full bg-[#394131] py-4 rounded-xl font-semibold text-white hover:bg-[#293123] transition-all flex items-center justify-center gap-3 group"
           >
             {loading ? 'AUTENTICANDO...' : (
               <>
@@ -92,8 +92,8 @@ const Login = () => {
         </form>
 
         <div className="mt-8 pt-8 border-t border-white/5 text-center">
-          <p className="text-slate-500 text-[10px] uppercase font-bold tracking-[0.3em]">
-            © 2026 KEOTO AUTOMATION SYSTEMS
+          <p className="text-[#92948a] text-[10px] uppercase font-bold tracking-[0.2em]">
+            © 2026 CLIPA STUDIO
           </p>
         </div>
       </motion.div>

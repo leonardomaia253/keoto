@@ -1,0 +1,13 @@
+# Never include local credentials or development state in container images.
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+.git/
+*.mp4
+temp_*
+clip_*

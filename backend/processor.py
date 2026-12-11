@@ -18,7 +18,7 @@ class VideoProcessor:
         gemini_key = os.getenv("GEMINI_API_KEY")
         if gemini_key:
             genai.configure(api_key=gemini_key)
-            self.gemini_model = genai.GenerativeModel('gemini-1.5-flash')
+            self.gemini_model = genai.GenerativeModel(os.getenv('GEMINI_MODEL', 'gemini-3.8-flash'))
         else:
             self.gemini_model = None
 
